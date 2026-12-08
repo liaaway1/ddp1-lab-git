@@ -1,0 +1,10 @@
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+idna==3.21
+pycparser==3.12
+python-dotenv==1.2.4
+requests==2.34.2
+tzdata==2026.6
+urllib3==2.8.0

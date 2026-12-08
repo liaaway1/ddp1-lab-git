@@ -1,0 +1,9 @@
+# Virtual environment & Python cache
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets, database, and local session state
+.env
+users.db
+.session
