@@ -1,21 +1,23 @@
 # Moodle Deadline Tracker
 
-A lightweight Python CLI tool that fetches personal Moodle assignment deadlines via the Moodle REST Web Services API, separates unfinished and completed tasks, and highlights overdue/urgent work.
+A lightweight desktop GUI application built with Python and Tkinter that fetches your personal Moodle assignment deadlines, separates unfinished and completed tasks, highlights overdue or urgent work, and converts due dates to **WIB (Asia/Jakarta)**.
 
 ## Features
-- **SSO-Compatible Authentication:** Uses Moodle Mobile security tokens (`wstoken`), bypassing interactive university SSO login screens.
-- **Encrypted Multi-User Storage:** Encrypts user API tokens at rest using `Fernet` symmetric encryption and stores them locally in SQLite (`users.db`).
-- **Session Persistence:** Automatically remembers the active user via `.session` and allows switching accounts cleanly.
-- **Fast Concurrent Fetching:** Checks submission statuses across courses in parallel using `ThreadPoolExecutor` and persistent HTTP sessions.
-- **Color-Coded Countdowns:** Highlights overdue tasks in red, tasks due within 48 hours in yellow, and completed tasks in green.
+- **Desktop GUI:** Clean tabbed interface showing **Unfinished** and **Completed** assignments with color-coded urgency rows (red for overdue, yellow for due within 48 hours, green for completed).
+- **Direct Moodle Login:** Sign in with your Moodle username and password—no manual API token copying required.
+- **Encrypted Multi-User Storage:** Encrypts user session tokens at rest using `Fernet` symmetric encryption and stores them locally in SQLite (`users.db`).
+- **Session Persistence:** Automatically remembers your active session via `.session` and lets you switch accounts cleanly with a **Log Out** button.
+- **Automated Setup:** Includes `setup.py` so anyone can create the virtual environment, install dependencies, and generate an encryption key in one command.
 
 ---
 
 ## Project Structure
 
 ```text
-├── moodle_api.py             # Core CLI application and Moodle API logic
+├── main.py             # Tkinter desktop GUI application
+├── moodle_api.py       # Moodle REST API & WIB timezone/countdown helpers
 ├── db.py               # Encrypted SQLite token storage module
+├── setup.py            # Automated environment & encryption key setup script
 ├── requirements.txt    # Python dependencies
 ├── .env.example        # Template for environment variables
 └── .gitignore          # Excludes .venv, .env, users.db, and .session
@@ -23,64 +25,53 @@ A lightweight Python CLI tool that fetches personal Moodle assignment deadlines 
 
 ---
 
-## Setup Instructions
+## Quick Setup & Usage
 
-### 1. Clone the Repository & Create a Virtual Environment
+### Prerequisites
+- **Python 3.10 or newer** installed on your computer.
 
-**Windows (PowerShell):**
-```powershell
+### 1. Clone the Repository
+```bash
 git clone https://github.com/liaaway1/ddp1-lab-git.git
 cd ddp-lab-git
-py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
 ```
 
-**macOS / Linux:**
-```bash
-git clone https://github.com/liaaway1/ddp1-lab-git.git
-cd ddp1-lab-git
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-```
+### 2. Run the Automated Setup
+Run `setup.py` once from your project root folder. It automatically creates `.venv`, installs all dependencies from `requirements.txt`, and generates a unique `MOODLE_SECRET_KEY` inside `.env`:
 
-### 2. Generate Your Encryption Key
-Create a `.env` file in the project root directory (you can copy `.env.example` and rename it to `.env`) and generate a `Fernet` secret key:
-
-**Windows (PowerShell):**
+**Windows (PowerShell / CMD):**
 ```powershell
-.venv\Scripts\python -c "from cryptography.fernet import Fernet; print('MOODLE_SECRET_KEY=' + Fernet.generate_key().decode())" > .env
+python setup.py
 ```
 
 **macOS / Linux:**
 ```bash
-.venv/bin/python -c "from cryptography.fernet import Fernet; print('MOODLE_SECRET_KEY=' + Fernet.generate_key().decode())" > .env
+python3 setup.py
 ```
 
 ---
 
-## Usage
+## Launching the App
 
-Run the application using your virtual environment's Python interpreter:
+Run `main.py` from your project root folder using your virtual environment's Python interpreter:
 
-**Windows (PowerShell):**
+**Windows (PowerShell / CMD):**
 ```powershell
-.venv\Scripts\python moodle_api.py
+.venv\Scripts\python main.py
 ```
 
 **macOS / Linux:**
 ```bash
-.venv/bin/python moodle_api.py
+.venv/bin/python main.py
 ```
 
-- **First Run:** Input your Moodle username and password. The script verifies your account, encrypts your token into `users.db`, and saves your session.
-- **Subsequent Runs:** Your deadlines load automatically without re-entering your token.
-- **Log Out / Switch Accounts:** Press `L` when prompted at the end of the output, or run:
-  ```powershell
-  .venv\Scripts\python moodle_api.py --logout
-  ```
+### Using the App
+- **First Launch:** Enter your Moodle username and password and click **Log In**. Your session token is encrypted and stored locally so you won't need to sign in again next time.
+- **Refresh:** Click **Refresh** in the top-right corner to sync the latest deadlines and submission statuses.
+- **Switch Accounts:** Click **Log Out** to clear your active session and sign in as another user.
 
 ---
 
 ## Security Notes
-- Never commit `.env`, `users.db`, or `.session` to version control.
-- If your institution rotates mobile security tokens periodically, log out and paste your refreshed key from Moodle Preferences.
+- Never commit `.env`, `users.db`, or `.session` to version control—`.gitignore` excludes them automatically.
+- Your plain-text password is never saved; it is exchanged once for an encrypted Moodle mobile service token.
