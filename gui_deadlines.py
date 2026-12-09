@@ -4,7 +4,7 @@ from tkinter import ttk, messagebox
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-
+# Reuse logika dari script CLI kamu (blok __main__ nggak ikut jalan saat di-import)
 from get_deadlines import (
     get_moodle_user_info,
     get_user_deadlines,
@@ -30,7 +30,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         init_db()
-        self.title("SCELE Deadlines")
+        self.title("Luno - Deadline Tracker")
         self.geometry("1100x560")
         self.minsize(800, 400)
 
