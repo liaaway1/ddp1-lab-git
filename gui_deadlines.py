@@ -4,7 +4,7 @@ from tkinter import ttk, messagebox
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-# Reuse logic dari script CLI kamu (blok __main__ nggak ikut jalan saat di-import)
+
 from get_deadlines import (
     get_moodle_user_info,
     get_user_deadlines,
