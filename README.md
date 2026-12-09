@@ -33,7 +33,7 @@ A lightweight desktop GUI application built with Python and Tkinter that fetches
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/liaaway1/ddp1-lab-git.git
-cd ddp-lab-git
+cd ddp1-lab-git
 ```
 
 ### 2. Run the Automated Setup
@@ -41,7 +41,7 @@ Run `setup.py` once from your project root folder. It automatically creates `.ve
 
 **Windows (PowerShell / CMD):**
 ```powershell
-python setup.py
+py setup.py
 ```
 
 **macOS / Linux:**
