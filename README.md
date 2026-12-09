@@ -14,8 +14,8 @@ A lightweight Python CLI tool that fetches personal Moodle assignment deadlines 
 ## Project Structure
 
 ```text
-├── get_deadlines.py             # Core CLI application and Moodle API logic
-├── token_database.py               # Encrypted SQLite token storage module
+├── moodle_api.py             # Core CLI application and Moodle API logic
+├── db.py               # Encrypted SQLite token storage module
 ├── requirements.txt    # Python dependencies
 ├── .env.example        # Template for environment variables
 └── .gitignore          # Excludes .venv, .env, users.db, and .session
@@ -56,11 +56,6 @@ Create a `.env` file in the project root directory (you can copy `.env.example` 
 .venv/bin/python -c "from cryptography.fernet import Fernet; print('MOODLE_SECRET_KEY=' + Fernet.generate_key().decode())" > .env
 ```
 
-### 3. (If Prompted)Copy Your Moodle Security Token Into The Terminal
-1. Log in to your Moodle account in a web browser.
-2. Click your profile icon and go to **Preferences** > **Security keys**.
-3. Copy the token listed next to **Moodle mobile web service**.
-
 ---
 
 ## Usage
@@ -69,19 +64,19 @@ Run the application using your virtual environment's Python interpreter:
 
 **Windows (PowerShell):**
 ```powershell
-.venv\Scripts\python get_deadlines.py
+.venv\Scripts\python moodle_api.py
 ```
 
 **macOS / Linux:**
 ```bash
-.venv/bin/python get_deadlines.py
+.venv/bin/python moodle_api.py
 ```
 
-- **First Run:** If prompted, paste your Moodle Security Key when prompted. The script verifies your account, encrypts your token into `users.db`, and saves your session.
+- **First Run:** Input your Moodle username and password. The script verifies your account, encrypts your token into `users.db`, and saves your session.
 - **Subsequent Runs:** Your deadlines load automatically without re-entering your token.
 - **Log Out / Switch Accounts:** Press `L` when prompted at the end of the output, or run:
   ```powershell
-  .venv\Scripts\python get_deadlines.py --logout
+  .venv\Scripts\python moodle_api.py --logout
   ```
 
 ---
