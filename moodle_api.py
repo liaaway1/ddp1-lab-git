@@ -1,14 +1,20 @@
+"""
+Logika utama. File ini mamanggil fungsi-fungsi dari Moodle Web Services
+"""
+
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
+# Konstanta untuk interaksi dengan Moodle
 BASE_URL = "https://scele.cs.ui.ac.id"
 LOGIN_URL = f"{BASE_URL}/login/token.php"
 WS_URL = f"{BASE_URL}/webservice/rest/server.php"
 
 session = requests.Session()
 
+# Mengambil input username & password dan mengambil token dari response URL
 def login_and_get_token(username: str, password: str) -> str:
     payload = {
         "username": username,
@@ -20,6 +26,7 @@ def login_and_get_token(username: str, password: str) -> str:
         return res["token"]
     raise Exception(res.get("error", "Invalid username or password."))
 
+# Memanggil fungsi Moodle web services
 def call_moodle(token: str, wsfunction: str, extra_params: dict | None = None) -> dict:
     params = {
         "wstoken": token,
@@ -29,11 +36,12 @@ def call_moodle(token: str, wsfunction: str, extra_params: dict | None = None) -
     if extra_params:
         params.update(extra_params)
 
-    data = session.get(WS_URL, params=params).json()
+    data = session.get(WS_URL, params=params).json() # Mengambil output dari fungsi Moodle web services yang dilakukan
     if isinstance(data, dict) and "exception" in data:
         raise Exception(f"Moodle API Error: {data.get('message')}")
     return data
 
+# Mengambil data user via Moodle web services
 def get_moodle_user_info(token: str) -> dict:
     info = call_moodle(token, "core_webservice_get_site_info")
     return {
@@ -42,10 +50,12 @@ def get_moodle_user_info(token: str) -> dict:
         "fullname": info.get("fullname")
     }
 
+# Mengambil deadline tugas dan mengsortirnya
 def get_user_deadlines(user_token: str, max_overdue_days: int = 14) -> tuple[list, list]:
     data = call_moodle(user_token, "mod_assign_get_assignments")
     cutoff_timestamp = int((datetime.now(timezone.utc) - timedelta(days=max_overdue_days)).timestamp())
 
+    # Menggabungkan semua tugas yang memiliki tenggat, dan belum lewat 14 hari pada satu list
     candidates = []
     for course in data.get("courses", []):
         course_name = course.get("fullname")
@@ -60,6 +70,7 @@ def get_user_deadlines(user_token: str, max_overdue_days: int = 14) -> tuple[lis
                 "timestamp": due_timestamp
             })
 
+    # Membedakan tugas selesai dan belum selesai
     def check_status(task: dict) -> dict:
         status_data = call_moodle(user_token, "mod_assign_get_submission_status", {
             "assignid": task["id"]
@@ -73,7 +84,7 @@ def get_user_deadlines(user_token: str, max_overdue_days: int = 14) -> tuple[lis
 
     completed, unfinished = [], []
     with ThreadPoolExecutor(max_workers=10) as executor:
-        results = list(executor.map(check_status, candidates))
+        results = list(executor.map(check_status, candidates)) # Melakukan request API 10 kali per requestnya biar output lebih cepat
 
     for task in results:
         if task["status"] == "submitted":
@@ -83,8 +94,9 @@ def get_user_deadlines(user_token: str, max_overdue_days: int = 14) -> tuple[lis
 
     completed.sort(key=lambda x: x["timestamp"])
     unfinished.sort(key=lambda x: x["timestamp"])
-    return completed, unfinished
+    return completed, unfinished # Mengembalikan list tugas selesai/belum selesai, disortir berdasarkan tanggal/waktu tenggat 
 
+# Mengformat hari|tanggal|waktu dalam waktu WIB, dan kalkulasi sisa waktu dari tenggat
 def format_wib_and_countdown(timestamp: int) -> tuple[str, str, str]:
     tz = ZoneInfo("Asia/Jakarta")
     now = datetime.now(tz)

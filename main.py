@@ -1,3 +1,8 @@
+"""
+Melakukan fungsi dari db.py dan moodle_api.py pada saat-saat 
+yang relevan untuk di-display. Merupakan interface untuk user
+"""
+
 import os
 import threading
 import tkinter as tk
@@ -12,6 +17,7 @@ from moodle_api import (
 
 SESSION_FILE = ".session"
 
+# Objek Aplikasi, menyimpan semua fungsi aplikasi
 class MoodleDeadlineApp(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -19,6 +25,7 @@ class MoodleDeadlineApp(tk.Tk):
         self.geometry("920x560")
         self.minsize(780, 460)
 
+        # Ambil data user dan token mereka dari database
         init_db()
         self.current_user_id = self._get_active_session()
         self.token = get_user_token(self.current_user_id) if self.current_user_id else None
@@ -26,30 +33,36 @@ class MoodleDeadlineApp(tk.Tk):
         self.container = ttk.Frame(self, padding=16)
         self.container.pack(fill="both", expand=True)
 
+        # Display aplikasi jika user ditemukan; jika tidak, prompt user untuk login
         if self.token:
             self.show_dashboard()
         else:
             self.show_login()
 
+    # Fungsi untuk menentukan user yang tokennya dipanggil(.session unik untuk setiap user)
     def _get_active_session(self) -> str | None:
         if os.path.exists(SESSION_FILE):
             with open(SESSION_FILE, "r") as f:
                 return f.read().strip()
         return None
 
+    # Fungsi untuk meng-assign user id, jika sebelumnya belum ada
     def _set_active_session(self, user_id: str):
         with open(SESSION_FILE, "w") as f:
             f.write(user_id)
 
+    # Fungsi untuk wipe user id yang memiliki session expired, atau untuk logout
     def _clear_active_session(self):
         if os.path.exists(SESSION_FILE):
             os.remove(SESSION_FILE)
 
+    # Clear window GUI, untuk mendisplay widget lain
     def _clear_container(self):
         for widget in self.container.winfo_children():
             widget.destroy()
 
     # ---------------- LOGIN VIEW ----------------
+    # Display untuk login
     def show_login(self):
         self._clear_container()
 
@@ -75,6 +88,7 @@ class MoodleDeadlineApp(tk.Tk):
         self.login_status = ttk.Label(card, text="", foreground="red")
         self.login_status.pack(pady=(12, 0))
 
+    # Fungsi untuk verifikasi login
     def handle_login(self):
         username = self.username_entry.get().strip()
         password = self.password_entry.get()
@@ -86,28 +100,31 @@ class MoodleDeadlineApp(tk.Tk):
         self.login_btn.config(state="disabled")
         self.login_status.config(text="Signing in...", foreground="#555")
 
+        # Fungsi yang melakukan verifikasi username  & password untuk memperoleh token
         def worker():
             try:
                 token = login_and_get_token(username, password)
                 user_info = get_moodle_user_info(token)
                 uid = user_info["user_id"]
 
-                save_user_token(uid, token)
-                self._set_active_session(uid)
+                save_user_token(uid, token) # Save ke database
+                self._set_active_session(uid) # Save ke .session
 
                 self.current_user_id = uid
                 self.token = token
                 self.after(0, self.show_dashboard)
-            except Exception as err:
+            except Exception as err: # Jika moodle_api tidak mengenal username/password
                 self.after(0, lambda: self._on_login_error(str(err)))
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, daemon=True).start() # Meng-run API call  moodle web services untuk login via thread beda
 
+    # Hal yang di-display jika login tidak valid
     def _on_login_error(self, message: str):
         self.login_btn.config(state="normal")
         self.login_status.config(text=message, foreground="red")
 
     # ---------------- DASHBOARD VIEW ----------------
+    # Display jika login sukses
     def show_dashboard(self):
         self._clear_container()
 
@@ -131,6 +148,7 @@ class MoodleDeadlineApp(tk.Tk):
 
         self.load_deadlines()
 
+    # Tabel untuk men-display tugas dan tenggatnya
     def _create_table(self, parent: ttk.Notebook, tab_title: str) -> ttk.Treeview:
         frame = ttk.Frame(parent)
         parent.add(frame, text=tab_title)
@@ -163,6 +181,7 @@ class MoodleDeadlineApp(tk.Tk):
         scrollbar.pack(side="right", fill="y")
         return tree
 
+    # Men-display deadlines pada tabel
     def load_deadlines(self):
         token = self.token
         if not token:
@@ -172,19 +191,21 @@ class MoodleDeadlineApp(tk.Tk):
         self.refresh_btn.config(state="disabled")
         self.welcome_label.config(text="Syncing with SCeLE...")
 
+        # Call moodle_api dan mengisi tabel
         def worker():
             try:
                 user_info = get_moodle_user_info(token)
                 completed, unfinished = get_user_deadlines(token)
                 self.after(0, lambda: self._populate_tables(user_info["fullname"], completed, unfinished))
-            except Exception as err:
+            except Exception as err: # Jika moodle_api mengalami error
                 self.after(0, lambda: self._on_fetch_error(str(err)))
 
         threading.Thread(target=worker, daemon=True).start()
 
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, daemon=True).start() # Sebenarnya unnecessary, tapi lebih cepat
 
+    # Fungsi untuk mengisi tabel, dengan parameter dari moodle_api
     def _populate_tables(self, fullname: str, completed: list, unfinished: list):
         self.welcome_label.config(text=f"Deadlines for {fullname}")
         self.refresh_btn.config(state="normal")
@@ -214,6 +235,7 @@ class MoodleDeadlineApp(tk.Tk):
                 tags=("completed",)
             )
 
+    # Jika moodle_api mengalami error, biasanya karena token expired
     def _on_fetch_error(self, message: str):
         self.refresh_btn.config(state="normal")
         if "invalidtoken" in message.lower():
@@ -225,6 +247,7 @@ class MoodleDeadlineApp(tk.Tk):
         else:
             messagebox.showerror("Sync Error", message)
 
+    # Fungsi untuk logout; mengwipe data .session, karena sudah tidak ada session aktif
     def handle_logout(self):
         self._clear_active_session()
         self.token = None
